@@ -306,6 +306,24 @@ def test_get_bibtex():
     assert 'None' not in received
 
 
+def test_get_bibtex_key_fallback():
+    """Use the EID as key when surname, year or title is missing."""
+    from types import SimpleNamespace
+    author = SimpleNamespace(given_name='Jane', surname='Doe')
+    base = {'aggregationType': 'Journal', 'subtype': 'ar',
+            'title': 'A title', 'publicationName': 'A journal',
+            'coverDate': '2025-01-01', 'authors': [author],
+            'eid': '2-s2.0-1', 'volume': None, 'issueIdentifier': None,
+            'pageRange': None, 'startingPage': None, 'endingPage': None,
+            'publisher': None, 'isbn': None, 'doi': None}
+    get_bibtex = AbstractRetrieval.get_bibtex
+    received = get_bibtex(SimpleNamespace(**base))
+    assert received.startswith('@article{Doe2025ATitle,')
+    for missing in ({'authors': None}, {'coverDate': None}, {'title': None}):
+        received = get_bibtex(SimpleNamespace(**{**base, **missing}))
+        assert received.startswith('@article{2-s2.0-1,')
+
+
 def test_get_latex():
     e = 'Philip Hans Franses, Henk Hoekh and Richard Paap, \\textit{'\
         'Bayesian analysis of seasonal unit roots and seasonal mean shifts}, '\

@@ -923,11 +923,15 @@ class AbstractRetrieval(Retrieval):
         title = self.title or ''
         source = self.publicationName
         year = (self.coverDate or '')[0:4]
-        # Item key
-        words = title.split() or ['']
-        surname = self.authors[0].surname if self.authors else ''
-        key = ''.join([surname or '', year, words[0].title(),
-                       words[-1].title()]) or self.eid
+        # Item key: Surname, year and first and last title word, if all
+        # are present; the EID otherwise
+        words = title.split()
+        surname = self.authors[0].surname if self.authors else None
+        if surname and year and words:
+            key = ''.join([surname, year, words[0].title(),
+                           words[-1].title()])
+        else:
+            key = self.eid
         # Fields in output order
         fields = []
         if self.authors:
