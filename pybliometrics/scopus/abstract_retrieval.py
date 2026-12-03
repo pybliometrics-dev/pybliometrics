@@ -999,32 +999,27 @@ class AbstractRetrieval(Retrieval):
             If the view is not one of META, META_ABS or FULL.
         """
         _check_export_view(self)
-        # Author links
-        au_link = ('<a href="https://www.scopus.com/authid/detail.url'
-                   '?origin=AuthorProfile&authorId={0}">{1}</a>')
-        if len(self.authors) > 1:
-            authors = ', '.join([au_link.format(a.auid, a.given_name +
-                                                 ' ' + a.surname)
-                                 for a in self.authors[0:-1]])
-            authors += (' and ' +
-                        au_link.format(self.authors[-1].auid,
-                                       (str(self.authors[-1].given_name) +
-                                        ' ' +
-                                        str(self.authors[-1].surname))))
-        else:
-            a = self.authors[0]
-            authors = au_link.format(a.auid, a.given_name + ' ' + a.surname)
-        title = f'<a href="{self.scopus_link}">{self.title}</a>'
+        authors = _list_authors(self.authors or [], html=True)
+        title = ''
+        if self.title:
+            title = f'<a href="{self.scopus_link}">{self.title}</a>'
+        source = ''
+        if self.publicationName:
+            source = '<a href="https://www.scopus.com/source/sourceInfo.url'\
+                     f'?sourceId={self.source_id}">{self.publicationName}</a>'
         if self.volume and self.issueIdentifier:
             volissue = f'<b>{self.volume}({self.issueIdentifier})</b>'
         elif self.volume:
             volissue = f'<b>{self.volume}</b>'
         else:
             volissue = 'no volume'
-        jlink = '<a href="https://www.scopus.com/source/sourceInfo.url'\
-                f'?sourceId={self.source_id}">{self.publicationName}</a>'
-        s = f"{authors}, {title}, {jlink}, {volissue}, " +\
-            f"{_parse_pages(self, unicode=True)}, ({self.coverDate[:4]})."
+        parts = [authors, title, source, volissue,
+                 _parse_pages(self, unicode=True)]
+        s = ', '.join([p for p in parts if p])
+        year = (self.coverDate or '')[:4]
+        if year:
+            s += f', ({year})'
+        s += '.'
         if self.doi:
             s += f' <a href="https://doi.org/{self.doi}">doi:{self.doi}</a>.'
         return s
@@ -1041,12 +1036,7 @@ class AbstractRetrieval(Retrieval):
             If the view is not one of META, META_ABS or FULL.
         """
         _check_export_view(self)
-        if len(self.authors) > 1:
-            authors = _list_authors(self.authors)
-        else:
-            a = self.authors
-            authors = ' '.join([a.given_name, a.surname])
-        authors = _escape_tex(authors)
+        authors = _escape_tex(_list_authors(self.authors or []))
         volume = _escape_tex(self.volume or '')
         issue = _escape_tex(self.issueIdentifier or '')
         if volume and issue:
@@ -1055,14 +1045,23 @@ class AbstractRetrieval(Retrieval):
             volissue = f'\\textbf{{{volume}}}'
         else:
             volissue = 'no volume'
-        title = _escape_tex(self.title or '')
+        title = ''
+        if self.title:
+            title = f'\\textit{{{_escape_tex(self.title)}}}'
         source = _escape_tex(self.publicationName or '')
         pages = _escape_tex(_parse_pages(self))
-        s = f'{authors}, \\textit{{{title}}}, {source}, ' +\
-            f'{volissue}, {pages} ({self.coverDate[:4]}).'
+        s = ', '.join([p for p in [authors, title, source, volissue, pages]
+                       if p])
+        year = (self.coverDate or '')[:4]
+        if year:
+            s += f' ({year})'
+        s += '.'
+        links = []
         if self.doi:
-            s += f' \\href{{https://doi.org/{self.doi}}}{{doi:{self.doi}}}, '
-        s += f'\\href{{{self.scopus_link}}}{{scopus:{self.eid}}}.'
+            links.append(f'\\href{{https://doi.org/{self.doi}}}'
+                         f'{{doi:{self.doi}}}')
+        links.append(f'\\href{{{self.scopus_link}}}{{scopus:{self.eid}}}')
+        s += ' ' + ', '.join(links) + '.'
         return s
 
     def get_ris(self) -> str:
@@ -1187,11 +1186,20 @@ def _get_ris_type(aggregation_type, subtype):
     return 'GEN'
 
 
-def _list_authors(lst):
-    """Format a list of authors (Surname, Firstname and Firstname Surname)."""
-    authors = ', '.join([' '.join([a.given_name, a.surname]) for a in lst[0:-1]])
-    authors += ' and ' + ' '.join([lst[-1].given_name, lst[-1].surname])
-    return authors
+def _list_authors(lst, html=False):
+    """Format a list of authors as "Firstname Surname, Firstname Surname and
+    Firstname Surname", optionally with links to their Scopus profiles.
+    """
+    names = []
+    for a in lst:
+        name = ' '.join(filter(None, [a.given_name, a.surname]))
+        if html:
+            name = ('<a href="https://www.scopus.com/authid/detail.url'
+                    f'?origin=AuthorProfile&authorId={a.auid}">{name}</a>')
+        names.append(name)
+    if len(names) < 2:
+        return ''.join(names)
+    return ', '.join(names[:-1]) + ' and ' + names[-1]
 
 
 def _parse_pages(self, unicode=False):

@@ -346,6 +346,13 @@ def test_get_latex():
         'record.uri?partnerID=HzOxMe3b&scp=0000016206&origin=inward}'\
         '{scopus:2-s2.0-0000016206}.'
     assert ab4.get_latex() == e
+    e = 'John R. Kitchin, \\textit{Examples of effective data sharing in '\
+        'scientific publishing}, ACS Catalysis, \\textbf{5(6)}, pp. '\
+        '3894-3899 (2015). \\href{https://doi.org/10.1021/acscatal.5b00538}'\
+        '{doi:10.1021/acscatal.5b00538}, \\href{https://www.scopus.com/'\
+        'inward/record.uri?partnerID=HzOxMe3b&scp=84930616647&origin=inward}'\
+        '{scopus:2-s2.0-84930616647}.'
+    assert ab1.get_latex() == e
     with pytest.raises(ValueError):
         ab8.get_latex()
     with pytest.raises(ValueError):
