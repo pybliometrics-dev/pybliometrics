@@ -10,10 +10,11 @@ from pybliometrics.superclasses import base, search
 
 
 @pytest.mark.parametrize(
-    "start, expected_offsets", [(0, [0, 2, 4]), (3, [3, 5]), ("3", [3, 5])]
+    "start, count, expected_offsets",
+    [(0, 2, [0, 2, 4]), (3, 2, [3, 5]), ("3", 2, [3, 5]), (3, "2", [3, 5])]
 )
 def test_offset_pagination_stops_after_last_result(
-        monkeypatch, tmp_path, start, expected_offsets):
+        monkeypatch, tmp_path, start, count, expected_offsets):
     config = ConfigParser()
     config["Directories"] = {"ScopusSearch": str(tmp_path)}
     (tmp_path / "STANDARD").mkdir()
@@ -23,7 +24,7 @@ def test_offset_pagination_stops_after_last_result(
     offsets = []
 
     def get_content(url, api, params, **kwds):
-        offset = int(params["start"])
+        offset = params["start"]
         offsets.append(offset)
         assert offset < len(entries)
         response = {"search-results": {
@@ -33,7 +34,21 @@ def test_offset_pagination_stops_after_last_result(
         return SimpleNamespace(headers={}, json=lambda: response)
 
     monkeypatch.setattr(base, "get_content", get_content)
-    result = ScopusSearch("TITLE(example)", subscriber=False, start=start, count=2)
+    result = ScopusSearch("TITLE(example)", subscriber=False, start=start, count=count)
 
     assert offsets == expected_offsets
     assert result.get_eids() == [entry["eid"] for entry in entries[int(start):]]
+
+
+@pytest.mark.parametrize("kwds", [
+    {"start": -1}, {"start": "abc"}, {"start": "3.5"}, {"start": 3.5},
+    {"start": None}, {"count": 0}, {"count": "0"}, {"count": "x"},
+])
+def test_invalid_pagination_parameters(monkeypatch, kwds):
+    def fail(*args, **kwargs):
+        raise AssertionError("No request expected")
+
+    monkeypatch.setattr(search, "get_config", fail)
+    monkeypatch.setattr(base, "get_content", fail)
+    with pytest.raises(ValueError):
+        ScopusSearch("TITLE(example)", subscriber=False, **kwds)

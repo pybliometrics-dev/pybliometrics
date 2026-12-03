@@ -95,7 +95,7 @@ class Base:
                 self._n = n
                 # Results size check
                 cursor_exists = "cursor" in params
-                start = 0 if cursor_exists else int(params["start"])
+                start = 0 if cursor_exists else params["start"]
                 if not cursor_exists and n > SEARCH_MAX_ENTRIES and (
                     max_pages is None or start + max_pages * params['count'] > SEARCH_MAX_ENTRIES
                 ):

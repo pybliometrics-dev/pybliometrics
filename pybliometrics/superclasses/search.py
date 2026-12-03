@@ -34,8 +34,9 @@ class Search(Base):
         Raises
         ------
         ValueError
-            If the api parameter is an invalid entry or `max_pages` is not a
-            positive integer.
+            If the api parameter is an invalid entry, `max_pages` or `count`
+            is not a positive integer, or `start` is not a non-negative
+            integer.
         """
         if max_pages is not None:
             try:
@@ -44,6 +45,11 @@ class Search(Base):
                 raise ValueError("Parameter 'max_pages' must be a positive integer.")
             if max_pages < 1:
                 raise ValueError("Parameter 'max_pages' must be a positive integer.")
+        # Pagination parameters arrive as keywords, possibly as strings
+        for key, minimum, text in (("start", 0, "a non-negative"),
+                                   ("count", 1, "a positive")):
+            if key in kwds:
+                kwds[key] = _to_int(kwds[key], key, minimum, text)
 
         api = self.__class__.__name__
         # Construct query parameters
@@ -84,3 +90,16 @@ class Search(Base):
         downloaded results rather than the total number of matches.
         """
         return self._n
+
+
+def _to_int(value: int | str, name: str, minimum: int, text: str) -> int:
+    """Convert an integer or a string of digits to an integer of at least
+    `minimum`, or raise a ValueError naming the parameter.
+    """
+    try:
+        number = int(value) if isinstance(value, str) else index(value)
+    except (TypeError, ValueError):
+        number = None
+    if number is None or number < minimum:
+        raise ValueError(f"Parameter '{name}' must be {text} integer.")
+    return number
