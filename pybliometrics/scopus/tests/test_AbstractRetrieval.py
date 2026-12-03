@@ -289,6 +289,39 @@ def test_get_bibtex():
         'Policy},\n  year = {1991},\n  volume = {14},\n  number = {2},\n  '\
         'pages = {117-140},\n  doi = {10.1007/BF00381915}}'
     assert ab3.get_bibtex() == e
+    # Conference paper: proceedings title as booktitle, no empty fields
+    received = ab2.get_bibtex()
+    assert received.startswith('@inproceedings{Boukas1995StochasticCriteria,')
+    assert 'booktitle = {Proceedings of the IEEE Conference on Decision '\
+           'and Control}' in received
+    assert 'publisher = {IEEE}' in received
+    assert 'None' not in received
+    assert 'doi' not in received
+    # Book: ISBNs and publisher, no series since source equals title
+    received = ab5.get_bibtex()
+    assert received.startswith('@book{Fan2009RegionalResponses,')
+    assert 'isbn = {0203881486, 9780203881484}' in received
+    assert 'publisher = {Routledge Taylor & Francis Group}' in received
+    assert 'series' not in received
+    assert 'None' not in received
+
+
+def test_get_bibtex_key_fallback():
+    """Use the EID as key when surname, year or title is missing."""
+    from types import SimpleNamespace
+    author = SimpleNamespace(given_name='Jane', surname='Doe')
+    base = {'aggregationType': 'Journal', 'subtype': 'ar',
+            'title': 'A title', 'publicationName': 'A journal',
+            'coverDate': '2025-01-01', 'authors': [author],
+            'eid': '2-s2.0-1', 'volume': None, 'issueIdentifier': None,
+            'pageRange': None, 'startingPage': None, 'endingPage': None,
+            'publisher': None, 'isbn': None, 'doi': None}
+    get_bibtex = AbstractRetrieval.get_bibtex
+    received = get_bibtex(SimpleNamespace(**base))
+    assert received.startswith('@article{Doe2025ATitle,')
+    for missing in ({'authors': None}, {'coverDate': None}, {'title': None}):
+        received = get_bibtex(SimpleNamespace(**{**base, **missing}))
+        assert received.startswith('@article{2-s2.0-1,')
 
 
 def test_get_latex():
