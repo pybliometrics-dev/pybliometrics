@@ -95,8 +95,9 @@ class Base:
                 self._n = n
                 # Results size check
                 cursor_exists = "cursor" in params
+                start = 0 if cursor_exists else int(params["start"])
                 if not cursor_exists and n > SEARCH_MAX_ENTRIES and (
-                    max_pages is None or params["start"] + max_pages * params['count'] > SEARCH_MAX_ENTRIES
+                    max_pages is None or start + max_pages * params['count'] > SEARCH_MAX_ENTRIES
                 ):
                     # Stop if there are too many results
                     text = f'Found {n:,} matches.  The query fails to return '\
@@ -109,12 +110,10 @@ class Base:
                     data = res.get('search-results', {}).get('entry', [])
                     if not n:
                         data = ""
-                    if not cursor_exists:
-                        start = params["start"]
                     # Download the remaining information in chunks
                     if verbose:
                         print(f'Downloading results for query "{params["query"]}":')
-                    n_chunks = ceil(n/params['count'])
+                    n_chunks = ceil(max(n - start, 0) / params['count'])
                     if max_pages is not None and n_chunks:
                         n_chunks = min(n_chunks, max_pages)
                     for i in tqdm(range(1, n_chunks), disable=not verbose,
