@@ -85,9 +85,9 @@ class Search(Base):
                       verbose=verbose, max_pages=max_pages)
 
     def get_results_size(self) -> int:
-        """Return the number of results (works even if download=False).
-        If `max_pages` is set and `download=True`, returns the number of
-        downloaded results rather than the total number of matches.
+        """Return the number of downloaded results, or the total number of
+        matches if `download=False`.  The two differ when `start` or
+        `max_pages` restrict the download.
         """
         return self._n
 

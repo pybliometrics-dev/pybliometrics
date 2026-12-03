@@ -129,8 +129,7 @@ class Base:
                         data.extend(res.get('search-results', {}).get('entry', []))
                     header = resp.headers  # Use header of final call
                     self._json = data
-                    if max_pages is not None:
-                        self._n = len(data)
+                    self._n = len(data)  # Like for cached results
                 else:
                     data = None
             elif obj_retrieval:

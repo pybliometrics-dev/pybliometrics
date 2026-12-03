@@ -37,7 +37,14 @@ def test_offset_pagination_stops_after_last_result(
     result = ScopusSearch("TITLE(example)", subscriber=False, start=start, count=count)
 
     assert offsets == expected_offsets
-    assert result.get_eids() == [entry["eid"] for entry in entries[int(start):]]
+    expected_eids = [entry["eid"] for entry in entries[int(start):]]
+    assert result.get_eids() == expected_eids
+    assert result.get_results_size() == len(expected_eids)
+
+    # Cached results yield the same size, without a request
+    cached = ScopusSearch("TITLE(example)", subscriber=False, start=start, count=count)
+    assert offsets == expected_offsets
+    assert cached.get_results_size() == result.get_results_size()
 
 
 @pytest.mark.parametrize("kwds", [
