@@ -6,7 +6,7 @@ from pybliometrics.scopus import AbstractRetrieval, init
 from pybliometrics.scopus.abstract_retrieval import (
     Affiliation, AuthorGroup, Author, Chemical, Contributor, 
     Correspondence, Funding, ISSN, Reference, Sequencebank, Area,
-    _get_ris_type
+    _escape_tex, _get_ris_type
 )
 
 init()
@@ -301,7 +301,7 @@ def test_get_bibtex():
     received = ab5.get_bibtex()
     assert received.startswith('@book{Fan2009RegionalResponses,')
     assert 'isbn = {0203881486, 9780203881484}' in received
-    assert 'publisher = {Routledge Taylor & Francis Group}' in received
+    assert 'publisher = {Routledge Taylor \\& Francis Group}' in received
     assert 'series' not in received
     assert 'None' not in received
     with pytest.raises(ValueError):
@@ -326,6 +326,15 @@ def test_get_bibtex_key_fallback():
     for missing in ({'authors': None}, {'coverDate': None}, {'title': None}):
         received = get_bibtex(SimpleNamespace(**{**base, **missing}))
         assert received.startswith('@article{2-s2.0-1,')
+
+
+def test_escape_tex():
+    assert _escape_tex('Research & Policy') == 'Research \\& Policy'
+    assert _escape_tex('100% of $5 for #1 a_b') == \
+        '100\\% of \\$5 for \\#1 a\\_b'
+    assert _escape_tex('{x} ~ ^ \\') == '\\{x\\} \\textasciitilde{} '\
+        '\\textasciicircum{} \\textbackslash{}'
+    assert _escape_tex('No special characters') == 'No special characters'
 
 
 def test_get_latex():

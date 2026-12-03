@@ -916,7 +916,8 @@ class AbstractRetrieval(Retrieval):
         (see `get_ris()`): journal articles (`@article`), conference papers
         (`@inproceedings`), books (`@book`), book chapters (`@incollection`)
         and reports (`@techreport`).  All other items are exported as
-        `@misc`.  Fields without a value are omitted.
+        `@misc`.  Fields without a value are omitted.  Characters with a
+        special meaning in LaTeX are escaped in all fields except the DOI.
 
         Raises
         ------
@@ -946,7 +947,7 @@ class AbstractRetrieval(Retrieval):
                                     for a in self.authors])
             fields.append(('author', authors))
         if title:
-            fields.append(('title', f'{{{title}}}'))
+            fields.append(('title', title))
         if bib_type == 'article':
             fields.append(('journal', source))
         elif bib_type in ('inproceedings', 'incollection'):
@@ -975,8 +976,16 @@ class AbstractRetrieval(Retrieval):
                 fields.append(('isbn', ', '.join(self.isbn)))
         fields.append(('doi', self.doi))
         # All information
-        body = ',\n  '.join([f'{name} = {{{value}}}'
-                              for name, value in fields if value])
+        entries = []
+        for name, value in fields:
+            if not value:
+                continue
+            if name != 'doi':
+                value = _escape_tex(value)
+            if name == 'title':  # Double braces preserve capitalization
+                value = f'{{{value}}}'
+            entries.append(f'{name} = {{{value}}}')
+        body = ',\n  '.join(entries)
         if not body:
             return f'@{bib_type}{{{key}}}'
         return f'@{bib_type}{{{key},\n  {body}}}'
@@ -1023,6 +1032,9 @@ class AbstractRetrieval(Retrieval):
     def get_latex(self) -> str:
         """Bibliographic entry in LaTeX format.
 
+        Characters with a special meaning in LaTeX are escaped in authors,
+        title, source title, volume, issue and pages.
+
         Raises
         ------
         ValueError
@@ -1034,14 +1046,20 @@ class AbstractRetrieval(Retrieval):
         else:
             a = self.authors
             authors = ' '.join([a.given_name, a.surname])
-        if self.volume and self.issueIdentifier:
-            volissue = f'\\textbf{{{self.volume}({self.issueIdentifier})}}'
-        elif self.volume:
-            volissue = f'\\textbf{{{self.volume}}}'
+        authors = _escape_tex(authors)
+        volume = _escape_tex(self.volume or '')
+        issue = _escape_tex(self.issueIdentifier or '')
+        if volume and issue:
+            volissue = f'\\textbf{{{volume}({issue})}}'
+        elif volume:
+            volissue = f'\\textbf{{{volume}}}'
         else:
             volissue = 'no volume'
-        s = f'{authors}, \\textit{{{self.title}}}, {self.publicationName}, ' +\
-            f'{volissue}, {_parse_pages(self)} ({self.coverDate[:4]}).'
+        title = _escape_tex(self.title or '')
+        source = _escape_tex(self.publicationName or '')
+        pages = _escape_tex(_parse_pages(self))
+        s = f'{authors}, \\textit{{{title}}}, {source}, ' +\
+            f'{volissue}, {pages} ({self.coverDate[:4]}).'
         if self.doi:
             s += f' \\href{{https://doi.org/{self.doi}}}{{doi:{self.doi}}}, '
         s += f'\\href{{{self.scopus_link}}}{{scopus:{self.eid}}}.'
@@ -1119,6 +1137,16 @@ def _check_export_view(self):
     if self._view not in ('META', 'META_ABS', 'FULL'):
         raise ValueError(f'Bibliographic exports require view META, '
                          f'META_ABS or FULL, not {self._view}.')
+
+
+def _escape_tex(s):
+    """Auxiliary function to escape characters with a special meaning in
+    LaTeX.
+    """
+    return s.translate(str.maketrans({
+        '\\': r'\textbackslash{}', '&': r'\&', '%': r'\%', '$': r'\$',
+        '#': r'\#', '_': r'\_', '{': r'\{', '}': r'\}',
+        '~': r'\textasciitilde{}', '^': r'\textasciicircum{}'}))
 
 
 def _get_org(aff):
