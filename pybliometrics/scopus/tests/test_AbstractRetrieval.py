@@ -304,13 +304,17 @@ def test_get_bibtex():
     assert 'publisher = {Routledge Taylor & Francis Group}' in received
     assert 'series' not in received
     assert 'None' not in received
+    with pytest.raises(ValueError):
+        ab8.get_bibtex()
+    with pytest.raises(ValueError):
+        ar10.get_bibtex()
 
 
 def test_get_bibtex_key_fallback():
     """Use the EID as key when surname, year or title is missing."""
     from types import SimpleNamespace
     author = SimpleNamespace(given_name='Jane', surname='Doe')
-    base = {'aggregationType': 'Journal', 'subtype': 'ar',
+    base = {'_view': 'META', 'aggregationType': 'Journal', 'subtype': 'ar',
             'title': 'A title', 'publicationName': 'A journal',
             'coverDate': '2025-01-01', 'authors': [author],
             'eid': '2-s2.0-1', 'volume': None, 'issueIdentifier': None,
@@ -333,6 +337,10 @@ def test_get_latex():
         'record.uri?partnerID=HzOxMe3b&scp=0000016206&origin=inward}'\
         '{scopus:2-s2.0-0000016206}.'
     assert ab4.get_latex() == e
+    with pytest.raises(ValueError):
+        ab8.get_latex()
+    with pytest.raises(ValueError):
+        ar10.get_latex()
 
 
 def test_get_ris():
@@ -401,6 +409,10 @@ def test_get_ris():
         "ER  - \n\n"
     )
     assert ab5.get_ris() == e
+    with pytest.raises(ValueError):
+        ab8.get_ris()
+    with pytest.raises(ValueError):
+        ar10.get_ris()
 
 
 @pytest.mark.parametrize(
@@ -446,6 +458,10 @@ def test_get_html():
         '</a>, <b>14(2)</b>, pp. 117-140, (1991). <a href="https://doi.org/'\
         '10.1007/BF00381915">doi:10.1007/BF00381915</a>.'
     assert ab3.get_html() == e
+    with pytest.raises(ValueError):
+        ab8.get_html()
+    with pytest.raises(ValueError):
+        ar10.get_html()
 
 
 def test_isbn():

@@ -917,7 +917,13 @@ class AbstractRetrieval(Retrieval):
         (`@inproceedings`), books (`@book`), book chapters (`@incollection`)
         and reports (`@techreport`).  All other items are exported as
         `@misc`.  Fields without a value are omitted.
+
+        Raises
+        ------
+        ValueError
+            If the view is not one of META, META_ABS or FULL.
         """
+        _check_export_view(self)
         bib_type = _BIBTEX_TYPES[_get_ris_type(self.aggregationType,
                                                self.subtype)]
         title = self.title or ''
@@ -976,7 +982,14 @@ class AbstractRetrieval(Retrieval):
         return f'@{bib_type}{{{key},\n  {body}}}'
 
     def get_html(self) -> str:
-        """Bibliographic entry in html format."""
+        """Bibliographic entry in html format.
+
+        Raises
+        ------
+        ValueError
+            If the view is not one of META, META_ABS or FULL.
+        """
+        _check_export_view(self)
         # Author links
         au_link = ('<a href="https://www.scopus.com/authid/detail.url'
                    '?origin=AuthorProfile&authorId={0}">{1}</a>')
@@ -1008,7 +1021,14 @@ class AbstractRetrieval(Retrieval):
         return s
 
     def get_latex(self) -> str:
-        """Bibliographic entry in LaTeX format."""
+        """Bibliographic entry in LaTeX format.
+
+        Raises
+        ------
+        ValueError
+            If the view is not one of META, META_ABS or FULL.
+        """
+        _check_export_view(self)
         if len(self.authors) > 1:
             authors = _list_authors(self.authors)
         else:
@@ -1041,8 +1061,14 @@ class AbstractRetrieval(Retrieval):
         `J2`), the conference name for conference papers (with the
         proceedings title in `C3`), the book title for book chapters,
         and the series for books and reports.
+
+        Raises
+        ------
+        ValueError
+            If the view is not one of META, META_ABS or FULL.
         """
-        ris_type = _get_ris_type(self.aggregationType, self.subtype)
+        _check_export_view(self)
+        ris_type =_get_ris_type(self.aggregationType, self.subtype)
         source = self.publicationName
         # Basic information
         ris = f"TY  - {ris_type}\nTI  - {self.title}\n"
@@ -1084,6 +1110,15 @@ class AbstractRetrieval(Retrieval):
                 ris += f"PB  - {self.publisher}\n"
         ris += "ER  - \n\n"
         return ris
+
+
+def _check_export_view(self):
+    """Auxiliary function to ensure that the view contains the
+    bibliographic information needed for exports.
+    """
+    if self._view not in ('META', 'META_ABS', 'FULL'):
+        raise ValueError(f'Bibliographic exports require view META, '
+                         f'META_ABS or FULL, not {self._view}.')
 
 
 def _get_org(aff):

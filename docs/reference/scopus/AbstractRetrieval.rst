@@ -232,7 +232,7 @@ Some articles have information on funding, chemicals and genome banks:
     [Sequencebank(name='GENBANK', sequence_number='MH150839:MH150870', type='submitted')]
 
 
-You can print the abstract in a variety of formats, including LaTeX, bibtex, HTML, and RIS. For bibtex entries, the key is the first author's surname, the year, and the first and last name of the title:
+You can print the abstract in a variety of formats, including LaTeX, bibtex, HTML, and RIS. This requires view `META`, `META_ABS` or `FULL`; the other views lack the bibliographic information. For bibtex entries, the key is the first author's surname, the year, and the first and last word of the title (the EID if any of these is missing). Fields without a value are omitted:
 
 .. code-block:: python
 
@@ -243,8 +243,6 @@ You can print the abstract in a variety of formats, including LaTeX, bibtex, HTM
       journal = {SoftwareX},
       year = {2019},
       volume = {10},
-      number = {None},
-      pages = {-},
       doi = {10.1016/j.softx.2019.100263}}
     >>> print(ab.get_ris())
     TY  - JOUR
