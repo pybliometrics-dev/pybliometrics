@@ -125,7 +125,9 @@ def get_link(dct, idx, path=['coredata', 'link']):
 
 def html_unescape(s: str | None) -> str | None:
     """Convert s to Unicode characters if possible."""
-    return unescape(s) if s else None
+    if s is None or s == "":
+        return None
+    return unescape(str(s))
 
 
 def listify(element):

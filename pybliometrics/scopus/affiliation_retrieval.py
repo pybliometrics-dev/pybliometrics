@@ -19,7 +19,8 @@ class AffiliationRetrieval(Retrieval):
     @property
     def affiliation_name(self) -> str:
         """The name of the affiliation."""
-        return self._json.get('affiliation-name')
+        name = self._json.get('affiliation-name')
+        return str(name) if name is not None else None
 
     @property
     def author_count(self) -> int:
@@ -73,7 +74,7 @@ class AffiliationRetrieval(Retrieval):
         with number of documents referring to this variant.
         """
         path = ['name-variants', 'name-variant']
-        variants = [Variant(name=var['$'],
+        variants = [Variant(name=str(var['$']),
                             doc_count=make_int_if_possible(var.get('@doc-count')))
                     for var in chained_get(self._json, path, [])]
         return variants or None
@@ -131,7 +132,8 @@ class AffiliationRetrieval(Retrieval):
         """The name of the affiliation used for sorting.  Requires the
         STANDARD view.
         """
-        return self._profile.get('sort-name')
+        name = self._profile.get('sort-name')
+        return str(name) if name is not None else None
 
     @property
     def url(self) -> str:

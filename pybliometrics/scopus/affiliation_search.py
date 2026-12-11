@@ -118,5 +118,5 @@ class AffiliationSearch(Search):
 
     def __str__(self):
         """Return a summary string."""
-        res = [a['affiliation-name'] for a in self._json]
+        res = [str(a['affiliation-name']) for a in self._json]
         return make_search_summary(self, "affiliation", res)
